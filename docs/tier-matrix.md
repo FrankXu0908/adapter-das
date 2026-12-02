@@ -286,6 +286,26 @@ Diffusion norm + scale/shift; HCU CUDA-dispatch kernel
 
 路由变量：（auto）
 
+## diffusion_residual_gate_add
+
+Upstream diffusion residual-gate update through HIP C++ JIT
+
+| 档位 | 状态 / 备注 |
+|---|---|
+| cpp | candidate Contiguous BF16/FP16; FP16 -ffp-cont |
+
+路由变量：（auto）
+
+## diffusion_modulate_scale_shift
+
+Upstream diffusion modulation on HCU; storage-rounding preserved
+
+| 档位 | 状态 / 备注 |
+|---|---|
+| triton | candidate gfx936/gfx938 BF16/FP16 contiguous B |
+
+路由变量：（auto）
+
 ## rmsnorm_cast_before_weight_bitexact
 
 Ordered diffusion RMSNorm with activation rounding before weight

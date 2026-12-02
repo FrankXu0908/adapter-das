@@ -197,7 +197,7 @@ _VARLEN_NAMES = (
 ).split(",")
 
 
-def _preserve_dense_varlen(ragged):
+def _preserve_dense_varlen(ragged, *, token_major_lse=False):
     """Keep upstream's FA2 dense fallback before the ragged shape adapter.
 
     The host bridge forces FA3 capability for paged attention, so calling
@@ -228,7 +228,13 @@ def _preserve_dense_varlen(ragged):
                 softcap=p.get("softcap", 0.0),
                 return_attn_probs=p.get("return_softmax_lse", False),
             )
-        return ragged(*args, **kwargs)
+        result = ragged(*args, **kwargs)
+        if token_major_lse and p.get("return_softmax_lse", False):
+            # sgl_kernel emulation uses [T,H] internally; the public FA3
+            # contract (including diffusion's Ring merge) is [H,T].
+            output, lse, *rest = result
+            return (output, lse.transpose(-2, -1).contiguous(), *rest)
+        return result
 
     return routed
 
@@ -686,6 +692,36 @@ def _install_e5m2_backend_guard():
         setattr(consumer, name, hcu_fa3_fp8_fallback)
 
 
+def _enable_diffusion_head_dim_80():
+    from hcu_adapter import hcu_env, registry
+
+    if (
+        os.environ.get("SGLANG_DIFFUSION_PLATFORM_OVERRIDE", "").strip().lower() != "cuda"
+        or hcu_env.arch_name() != "gfx936"
+    ):
+        return
+
+    from sglang.multimodal_gen.runtime.layers.attention.backends.flash_attn import (
+        FlashAttentionBackend,
+    )
+
+    original = FlashAttentionBackend.get_supported_head_sizes
+    if 80 in original():
+        return
+
+    @wraps(original)
+    def get_supported_head_sizes():
+        return sorted([*original(), 80])
+
+    registry.register(
+        "flash_attention", get_supported_head_sizes,
+        target="sglang.multimodal_gen.runtime.layers.attention.backends.flash_attn:FlashAttentionBackend.get_supported_head_sizes",
+        mechanism=registry.MECH_REBIND,
+        detail="gfx936 diffusion FA supports head dimension 80",
+    )
+    FlashAttentionBackend.get_supported_head_sizes = staticmethod(get_supported_head_sizes)
+
+
 def install():
     try:
         import flash_attn as _probe  # noqa: F401
@@ -715,7 +751,10 @@ def install():
         from sglang.kernels.ops.attention import flash_attention_v3 as _fa3v
         from sglang.kernels.ops.attention import flash_attention as _fapub
 
-        dense_safe = _preserve_dense_varlen(_fa3v.flash_attn_varlen_func)
+        dense_safe = _preserve_dense_varlen(
+            _fa3v.flash_attn_varlen_func,
+            token_major_lse=hcu_env.enabled("HCU_FA3_EMU"),
+        )
         _fa3v.flash_attn_varlen_func = dense_safe
         _fapub.fa3_flash_attn_varlen_func = dense_safe
         for target in (
@@ -727,6 +766,7 @@ def install():
                 mechanism=registry.MECH_REBIND,
                 detail="upstream FA2 dense fallback; ragged keeps emulation",
             )
+        _enable_diffusion_head_dim_80()
         if mode == "auto":
             # gfx936 vendor-wheel paged kernel produces token-soup on the
             # real decode path (uniform-window A/B passes, live decode
