@@ -1,6 +1,6 @@
 # 算子档位矩阵（自动生成，勿手改）
 
-> 生成：`python tools/gen_tier_matrix.py`（最近 2026-11-28）；事实源 = `BACKEND_CATALOG`（hcu_adapter/hcu_config.py）。
+> 生成：`python tools/gen_tier_matrix.py`（最近 2026-12-02）；事实源 = `BACKEND_CATALOG`（hcu_adapter/hcu_config.py）。
 > L0 `impl-naming` 做新鲜度校验改表须随 catalog 同 commit（governance §3b）。
 > 文件命名导航规则见 governance §3b；缺档 = 该行空白——那是实现排期的直接输入。
 
@@ -286,6 +286,26 @@ Diffusion norm + scale/shift; HCU CUDA-dispatch kernel
 
 路由变量：（auto）
 
+## rmsnorm_cast_before_weight_bitexact
+
+Ordered diffusion RMSNorm with activation rounding before weight
+
+| 档位 | 状态 / 备注 |
+|---|---|
+| cpp | candidate HCU BF16, ordered ATen reduction |
+
+路由变量：（auto）
+
+## rmsnorm_cast_before_weight_scale_bitexact
+
+Ordered diffusion RMSNorm with scale and optional residual
+
+| 档位 | 状态 / 备注 |
+|---|---|
+| cpp | candidate HCU BF16, ordered ATen reduction and |
+
+路由变量：（auto）
+
 ## diffusion_layernorm_modulate
 
 Diffusion BF16 LayerNorm modulation; HCU CUDA dispatch
@@ -453,6 +473,16 @@ sglang 平台判定语义（§0.5 is_cuda 路线的落地点）
 | off | production 退回手敲 env（triage） |
 
 路由变量：`HCU_MODEL_ENV`
+
+## ming_image_02_registration
+
+Ming-Image 0.2 Design model registration
+
+| 档位 | 状态 / 备注 |
+|---|---|
+| upstream | candidate Reuses the native SGLang MingImagePi |
+
+路由变量：（auto）
 
 ## kv_pool_strides
 

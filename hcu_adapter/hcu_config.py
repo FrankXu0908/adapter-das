@@ -443,6 +443,20 @@ BACKEND_CATALOG = {
                     "note": "Torch layer/RMS norm and general broadcast fallback"},
         },
     },
+    "rmsnorm_cast_before_weight_bitexact": {
+        "var": None,
+        "summary": "Ordered diffusion RMSNorm with activation rounding before weight",
+        "backends": {
+            "cpp": {"status": "candidate", "note": "HCU BF16, ordered ATen reduction"},
+        },
+    },
+    "rmsnorm_cast_before_weight_scale_bitexact": {
+        "var": None,
+        "summary": "Ordered diffusion RMSNorm with scale and optional residual",
+        "backends": {
+            "cpp": {"status": "candidate", "note": "HCU BF16, ordered ATen reduction and broadcast scale"},
+        },
+    },
     "diffusion_layernorm_modulate": {
         "var": None,
         "summary": "Diffusion BF16 LayerNorm modulation; HCU CUDA dispatch",
@@ -628,6 +642,16 @@ BACKEND_CATALOG = {
                              " conv dtype float16；显式 export 永远赢"},
             "off": {"status": "production",
                     "note": "退回手敲 env（triage）"},
+        },
+    },
+    "ming_image_02_registration": {
+        "var": None,
+        "summary": "Ming-Image 0.2 Design model registration",
+        "backends": {
+            "upstream": {
+                "status": "candidate",
+                "note": "Reuses the native SGLang MingImagePipeline and sampling configuration.",
+            },
         },
     },
     "kv_pool_strides": {
