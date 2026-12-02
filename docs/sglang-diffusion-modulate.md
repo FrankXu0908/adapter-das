@@ -19,6 +19,12 @@ compile tracing 不启用融合；forward 不打印日志。不包含 RMSNorm �
 别名同步、实际 custom op 分发、模型 gate 与逐位输出通过。
 Adapter L0 通过，保留已有 bare-environ 等警告。完整视频耗时见历史基准。
 
+BW1101 96G（gfx938）实测通过 7 项测试和 10 个子测试，覆盖 BF16/FP16
+数值与存储舍入、Graph replay、custom op 和 LTX-2 调用点。测试采用
+PyTorch 2.13.0、HIP 7.2.26365、Triton 3.7.0、SGLang `baa9befa3815`、
+adapter `bbdaf33480d3` 和 `SGLANG_DIFFUSION_PLATFORM_OVERRIDE=rocm`，
+仅在测试进程放开架构判断。快路径现允许 gfx936 和 gfx938。
+
 ## 历史性能基准
 
 以下结果来自 2026-11-26 的 gfx936 实验，当前实现的复验范围见算子验证。

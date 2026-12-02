@@ -1,5 +1,6 @@
 import os
 import unittest
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 try:
@@ -13,11 +14,22 @@ if torch is not None:
 
 @unittest.skipIf(torch is None, "requires Torch")
 class ModulateFallbackTests(unittest.TestCase):
+    def test_modulation_arch_allowlist(self):
+        arches = ("gfx936:sramecc+:xnack-", "gfx938:sramecc+:xnack-", "gfx942")
+        M._supports_modulation_arch.cache_clear()
+        self.addCleanup(M._supports_modulation_arch.cache_clear)
+        with patch.object(torch.version, "hip", "7.2"), patch.object(
+            torch.cuda, "get_device_properties",
+            side_effect=lambda device: SimpleNamespace(gcnArchName=arches[device.index]),
+        ):
+            for index, expected in enumerate((True, True, False)):
+                self.assertEqual(M._supports_modulation_arch(torch.device("cuda", index)), expected)
+
     def test_cpu_inputs_use_current_original(self):
         x = torch.ones(1, 17, 64, dtype=torch.bfloat16)
         row = torch.ones(1, 64, dtype=x.dtype)
         original = Mock(return_value=object())
-        with patch.object(M, "_is_gfx936", side_effect=AssertionError("device probe")):
+        with patch.object(M, "_supports_modulation_arch", side_effect=AssertionError("device probe")):
             self.assertIs(M.around_modulate(original, x, row, row), original.return_value)
             self.assertIs(M.around_can_use(original, x, row, row), original.return_value)
         self.assertEqual(original.call_count, 2)
@@ -36,8 +48,8 @@ class ModulateFallbackTests(unittest.TestCase):
 class ModulateGpuTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if not torch.cuda.is_available() or not M._is_gfx936(torch.device("cuda", 0)):
-            raise unittest.SkipTest("requires HIP gfx936")
+        if not torch.cuda.is_available() or not M._supports_modulation_arch(torch.device("cuda", 0)):
+            raise unittest.SkipTest("requires HIP gfx936 or gfx938")
 
     def test_random_batched_and_tail_shapes_are_bitexact(self):
         from sgl_kernel.modulate_scale_shift_triton import modulate_scale_shift

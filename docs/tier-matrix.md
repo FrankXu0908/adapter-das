@@ -302,7 +302,7 @@ Upstream diffusion modulation on HCU; storage-rounding preserved
 
 | 档位 | 状态 / 备注 |
 |---|---|
-| triton | candidate gfx936 BF16/FP16 contiguous BTD/BD;  |
+| triton | candidate gfx936/gfx938 BF16/FP16 contiguous B |
 
 路由变量：（auto）
 

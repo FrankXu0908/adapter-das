@@ -4,11 +4,11 @@ import torch
 
 
 @lru_cache(maxsize=None)
-def _is_gfx936(device):
+def _supports_modulation_arch(device):
     if torch.version.hip is None or device.type != "cuda":
         return False
     arch = getattr(torch.cuda.get_device_properties(device), "gcnArchName", "")
-    return arch.split(":", 1)[0] == "gfx936"
+    return arch.split(":", 1)[0] in ("gfx936", "gfx938")
 
 
 def _supported(x, scale, shift):
@@ -29,7 +29,7 @@ def _supported(x, scale, shift):
         or any(t.data_ptr() % 16 for t in (x, scale, shift))
     ):
         return False
-    return _is_gfx936(x.device)
+    return _supports_modulation_arch(x.device)
 
 
 def around_can_use(original, x, scale, shift):
@@ -91,6 +91,6 @@ def install():
         "diffusion_modulate_scale_shift", kernel_factory,
         target=upstream.__name__ + "._jit_modulate_scale_shift_kernel",
         mechanism=registry.MECH_REBIND,
-        detail="gfx936 Triton launcher and capability; upstream custom op/schema/fake/gate preserved",
+        detail="gfx936/gfx938 Triton launcher and capability; upstream custom op/schema/fake/gate preserved",
     )
     _INSTALLED = True

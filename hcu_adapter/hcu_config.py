@@ -454,7 +454,7 @@ BACKEND_CATALOG = {
         "var": None,
         "summary": "Upstream diffusion modulation on HCU; storage-rounding preserved",
         "backends": {
-            "triton": {"status": "candidate", "note": "gfx936 BF16/FP16 contiguous BTD/BD; exact gate retained; compile fallback"},
+            "triton": {"status": "candidate", "note": "gfx936/gfx938 BF16/FP16 contiguous BTD/BD; exact gate retained; compile fallback"},
         },
     },
     "diffusion_layernorm_modulate": {
