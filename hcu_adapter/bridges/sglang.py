@@ -128,6 +128,22 @@ def install() -> None:
                 "HCU adapter: diffusion norm CUDA dispatch not registered", exc_info=True
             )
         try:
+            from hcu_adapter import diffusion_modulate
+
+            diffusion_modulate.install()
+        except Exception:
+            logging.getLogger("hcu.adapter").warning(
+                "HCU adapter: diffusion modulation not installed", exc_info=True
+            )
+        try:
+            from hcu_adapter import diffusion_residual_gate
+
+            diffusion_residual_gate.install()
+        except Exception:
+            logging.getLogger("hcu.adapter").warning(
+                "HCU adapter: diffusion residual gate not installed", exc_info=True
+            )
+        try:
             from hcu_adapter import diffusion_rope
 
             diffusion_rope.install()

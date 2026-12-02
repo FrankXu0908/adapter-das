@@ -1,6 +1,6 @@
 # 算子档位矩阵（自动生成，勿手改）
 
-> 生成：`python tools/gen_tier_matrix.py`（最近 2026-11-28）；事实源 = `BACKEND_CATALOG`（hcu_adapter/hcu_config.py）。
+> 生成：`python tools/gen_tier_matrix.py`（最近 2026-12-02）；事实源 = `BACKEND_CATALOG`（hcu_adapter/hcu_config.py）。
 > L0 `impl-naming` 做新鲜度校验改表须随 catalog 同 commit（governance §3b）。
 > 文件命名导航规则见 governance §3b；缺档 = 该行空白——那是实现排期的直接输入。
 
@@ -283,6 +283,26 @@ Diffusion norm + scale/shift; HCU CUDA-dispatch kernel
 |---|---|
 | triton | candidate gfx936 BF16 affine-free LN, D4096/51 |
 | emu | candidate Torch layer/RMS norm and general bro |
+
+路由变量：（auto）
+
+## diffusion_residual_gate_add
+
+Upstream diffusion residual-gate update through HIP C++ JIT
+
+| 档位 | 状态 / 备注 |
+|---|---|
+| cpp | candidate Contiguous BF16/FP16; FP16 -ffp-cont |
+
+路由变量：（auto）
+
+## diffusion_modulate_scale_shift
+
+Upstream diffusion modulation on HCU; storage-rounding preserved
+
+| 档位 | 状态 / 备注 |
+|---|---|
+| triton | candidate gfx936 BF16/FP16 contiguous BTD/BD;  |
 
 路由变量：（auto）
 

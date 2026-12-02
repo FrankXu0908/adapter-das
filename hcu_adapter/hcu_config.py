@@ -443,6 +443,20 @@ BACKEND_CATALOG = {
                     "note": "Torch layer/RMS norm and general broadcast fallback"},
         },
     },
+    "diffusion_residual_gate_add": {
+        "var": None,
+        "summary": "Upstream diffusion residual-gate update through HIP C++ JIT",
+        "backends": {
+            "cpp": {"status": "candidate", "note": "Contiguous BF16/FP16; FP16 -ffp-contract=off; gate broadcasts and Graph replay"},
+        },
+    },
+    "diffusion_modulate_scale_shift": {
+        "var": None,
+        "summary": "Upstream diffusion modulation on HCU; storage-rounding preserved",
+        "backends": {
+            "triton": {"status": "candidate", "note": "gfx936 BF16/FP16 contiguous BTD/BD; exact gate retained; compile fallback"},
+        },
+    },
     "diffusion_layernorm_modulate": {
         "var": None,
         "summary": "Diffusion BF16 LayerNorm modulation; HCU CUDA dispatch",
