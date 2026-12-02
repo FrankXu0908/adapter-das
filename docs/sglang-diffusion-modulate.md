@@ -2,13 +2,13 @@
 
 适配上游已有 `x * (1 + scale) + shift`。SGLang bridge 调用
 `hcu_adapter.diffusion_modulate.install`；实现位于
-`sgl_kernel/modulate_scale_shift_triton.py`。不依赖 plugin 注册或加载。
+`sgl_kernel/modulate_scale_shift_triton.py`。
 仅 HIP 安装；通过原 custom op 的 JIT launcher 提供 HCU 实现，保留 schema、
 fake handler 和上游 BitExactFusionGate。能力判断绑定在原定义模块，并同步
 已导入别名。重复安装不重复包装，其他设备及不支持输入保留当前原路径。
 compile tracing 不启用融合；forward 不打印日志。不包含 RMSNorm 融合。
 
-## 本次迁移验证
+## 算子验证
 
 在 gfx936 容器内执行 `python -m pytest tests/kernels/test_diffusion_modulate.py -q`，
 专项 GPU 测试显式设置 `HCU_ADAPTER_RUN_GPU_TESTS=1`：7 passed，10 subtests passed。
@@ -16,25 +16,14 @@ compile tracing 不启用融合；forward 不打印日志。不包含 RMSNorm �
 以及实际 custom op 与 LTX-2 模型 helper 的融合命中和 gate verified。
 重复安装保留 custom op 对象与能力判断对象；compile guard 保留原路径。
 另在 HOSTnone 独立进程先缓存真实上游函数别名，再显式安装 adapter，验证
-别名同步、实际 custom op 分发、模型 gate 与逐位输出通过，无需 plugin 注册。
-本次不重跑完整视频或重新测量性能；下面数据仅作历史记录。
-两仓 L0 通过；adapter 仍有原有 bare-environ 等警告。未提交或推送。
+别名同步、实际 custom op 分发、模型 gate 与逐位输出通过。
+Adapter L0 通过，保留已有 bare-environ 等警告。完整视频耗时见历史基准。
 
-## 迁移前历史记录
+## 历史性能基准
 
-下列记录来自 plugin 实现迁移前，不代表 adapter 迁移后的重新测试。
+以下结果来自 2026-11-26 的 gfx936 实验，当前实现的复验范围见算子验证。
 
-## 2026-11-26 gfx936 bit-exact modulation 接入
-
-基于上游 `baa9befa3815`、plugin `894f79d`，在
-原 plugin modulation Hook
-中注册 LTX 模块持有的 `can_use_modulate_scale_shift_cuda` 与
-`modulate_scale_shift_cuda` 两个 AROUND Hook。HookRegistry 会同步已导入的函数别名；
-顶层 diffusion 插件聚合入口及 expected-hook-targets 合同同步更新。上游
-`_ltx2_modulate`、`BitExactFusionGate` 和 adapter 均未修改。
-
-原 plugin 独立 Triton 实现
-执行 `x * (1 + scale) + shift`，显式保留加一、乘法和加 shift 后三次存储
+当时的 Triton kernel 执行 `x * (1 + scale) + shift`，显式保留加一、乘法和加 shift 后三次存储
 dtype 舍入，关闭浮点融合。只在实际输入设备为 gfx936、BF16/FP16、连续
 `x[B,T,D]` 与同设备同 dtype 的 `scale/shift[B,D]`、16 字节对齐、
 D 为 8 的倍数、非空且元素数不超过 `2**31` 时选择。其他输入及非目标平台调用当前 original。
@@ -117,6 +106,4 @@ text_encoder/connectors/vae/audio_vae/vocoder 采用 component-offload。
 1024-token text shape。每次请求 seed/seeds/generator.initial_seed 均确认为42。
 逐位结论限定于这套配置、同一进程的本轮样本，不据此承诺跨进程或其他规格。
 
-最终专项单测 6 项、L0、Hook 合同、导览构建与结构检查通过。原 GPU2/30052
-服务保持运行，测试服务结束后清理。无可用浏览器工具或浏览器安装，未执行
-导览页面的浏览器渲染、交互及窄屏验收；结构检查不作为视觉验收。
+当时的 6 项专项单测通过，覆盖调制数值和回退。
