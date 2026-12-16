@@ -42,8 +42,9 @@ concurrency:
 
 env:
   SGLANG_REPO_URL: ${{ vars.SGLANG_REPO_URL || 'https://github.com/sgl-project/sglang.git' }}
-  # 跟踪上游 release 分支而不是固定 commit
-  SGLANG_REF: release/v0.5.22
+  # 跟随线卡绑定的上游 tag（ci/line_card.json 的 upstream_ref）；与线卡、ci/ci_docker_image 的一致性由
+  # tests/adapter/test_ci_line_alignment.py 守
+  SGLANG_REF: v1.0.0
   PIP_TRUSTED_HOST: ${{ inputs.pip_trusted_host || vars.PIP_TRUSTED_HOST }}
   PIP_INDEX_URL: ${{ inputs.pip_index_url || vars.PIP_INDEX_URL }}
 

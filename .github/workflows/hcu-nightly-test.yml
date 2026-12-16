@@ -40,7 +40,7 @@ concurrency:
 
 env:
   SGLANG_REPO_URL: ${{ vars.SGLANG_REPO_URL || 'https://github.com/sgl-project/sglang.git' }}
-  SGLANG_REF: release/v0.5.22
+  SGLANG_REF: v1.0.0
   PIP_TRUSTED_HOST: ${{ inputs.pip_trusted_host || vars.PIP_TRUSTED_HOST }}
   PIP_INDEX_URL: ${{ inputs.pip_index_url || vars.PIP_INDEX_URL }}
 
