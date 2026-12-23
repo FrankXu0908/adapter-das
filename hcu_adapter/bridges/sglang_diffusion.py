@@ -78,15 +78,10 @@ def _install_gfx928_layernorm_modulate_fix():
     """
     if hcu_env.arch_name() != 'gfx928':
         return False
-    import triton
-    import triton.language as tl
+    from sgl_kernel.layernorm_modulate_gfx928 import rcp4_gfx928
     from sglang.kernels.kda_kernels import layernorm_modulate_triton as module
 
-    @triton.jit
-    def _rcp4_gfx928(x):
-        return 1.0 / x
-
-    module._rcp4 = _rcp4_gfx928
+    module._rcp4 = rcp4_gfx928
     return True
 
 
