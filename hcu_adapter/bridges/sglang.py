@@ -226,6 +226,16 @@ def install() -> None:
             logging.getLogger("hcu.adapter").warning(
                 "HCU adapter: scheduler device bridge not installed", exc_info=True
             )
+        try:
+            from hcu_adapter import diffusion_norm
+
+            diffusion_norm.install()
+        except Exception:
+            logging.getLogger("hcu.adapter").warning(
+                "HCU adapter: diffusion norm CUDA dispatch not registered",
+                exc_info=True,
+            )
+        _install_bridge("qwen3_parsers", _he)
         _install_bridge("qwen4_parsers", _he)
         # runtime bootstrap fixes (TP broadcast, watchdog floor, kv strides, JIT cache, dsa_topk_v2, tvm-ffi alias, JIT progress, V41 archs alias) -> hcu_adapter/bridges/sglang_bootstrap_fixes.py
         _install_bridge("bootstrap_fixes", _he)
